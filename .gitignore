@@ -1,5 +1,5 @@
 # Spring Boot sensitive files
-Backend/src/main/resources/application.properties
+Backend/src/main/resources/application-local.properties
 Backend/src/main/resources/application.yml
 
 

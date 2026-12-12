@@ -350,14 +350,14 @@ public class ConversionService {
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
-    private Path saveUpload(MultipartFile file) throws IOException {
+    Path saveUpload(MultipartFile file) throws IOException {
         String safeFilename = UUID.randomUUID() + "_" + file.getOriginalFilename();
         Path dest = Paths.get(uploadDir, safeFilename);
         Files.copy(file.getInputStream(), dest, StandardCopyOption.REPLACE_EXISTING);
         return dest;
     }
 
-    private void saveRecord(MultipartFile file, String outFilename,
+    void saveRecord(MultipartFile file, String outFilename,
                             String from, String to, String toolId,
                             Path outputPath, User user, String ip,
                             ConversionRecord.Status status) {
@@ -377,7 +377,7 @@ public class ConversionService {
         recordRepo.save(record);
     }
 
-    private void ensureDirs() throws IOException {
+    void ensureDirs() throws IOException {
         Files.createDirectories(Paths.get(uploadDir));
         Files.createDirectories(Paths.get(outputDir));
     }

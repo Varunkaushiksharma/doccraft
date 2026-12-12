@@ -1,82 +1,60 @@
-import { useState, useCallback } from "react";
-import { convertFile, downloadBlob } from "../services/api";
+import { useState } from "react";
+import { convertFile, downloadBlob, errorMessage } from "../lib/api";
 
-export function useConversion(tool) {
-  const [files, setFiles] = useState([]);
-  const [progress, setProgress] = useState(null);
+/**
+ * Holds everything about one conversion: chosen files, progress and result.
+ *
+ * initialFiles: files already chosen (the landing page hands one over).
+ *
+ * status: "idle" -> "uploading" -> "converting" -> "done" | "error"
+ */
+export function useConversion(tool, initialFiles = []) {
+  const [files, setFiles] = useState(initialFiles);
   const [status, setStatus] = useState("idle");
-  const [error, setError] = useState(null);
-  const [resultFilename, setResultFilename] = useState(null);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState(null); // { blob, filename }
 
-  const addFiles = useCallback((newFiles) => {
-    if (tool?.multi) {
-      setFiles((prev) => [...prev, ...newFiles]);
-    } else {
-      setFiles([newFiles[0]]);
-    }
+  const addFiles = (newFiles) => {
+    setFiles((current) => (tool.multi ? [...current, ...newFiles] : [newFiles[0]]));
     setStatus("idle");
-    setError(null);
-  }, [tool]);
+    setError("");
+  };
 
-  const removeFile = useCallback((index) => {
-    setFiles((prev) => prev.filter((_, i) => i !== index));
-  }, []);
+  const removeFile = (index) => setFiles((current) => current.filter((_, i) => i !== index));
 
-  const reset = useCallback(() => {
+  const reset = () => {
     setFiles([]);
-    setProgress(null);
     setStatus("idle");
-    setError(null);
-    setResultFilename(null);
-  }, []);
+    setProgress(0);
+    setError("");
+    setResult(null);
+  };
 
-  // endpointOverride — allows using a different endpoint than tool.id
-  // e.g. "split-pdf-range" instead of "split-pdf"
-  const convert = useCallback(async (options = {}, endpointOverride = null) => {
-    if (!files.length) return;
-    setError(null);
+  /** endpoint and params come from the tool options (see config/tools.js). */
+  const convert = async (endpoint = tool.id, params = {}) => {
+    setError("");
+    setProgress(0);
     setStatus("uploading");
-
-    const endpoint = endpointOverride || tool.id;
-
     try {
-      const response = await convertFile(
+      const { blob, filename } = await convertFile(
         endpoint,
         tool.multi ? files : files[0],
-        options,
-        (prog) => {
-          setProgress(prog);
-          if (prog.percent === 100) setStatus("converting");
+        params,
+        (percent) => {
+          setProgress(percent);
+          if (percent === 100) setStatus("converting");
         }
       );
-
-      const disposition = response.headers["content-disposition"];
-      const match = disposition?.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-      const filename = match
-        ? match[1].replace(/['"]/g, "")
-        : `converted.${tool.to.toLowerCase()}`;
-
-      setResultFilename(filename);
+      const name = filename || `converted-${files[0].name}`;
+      setResult({ blob, filename: name });
       setStatus("done");
-
-      downloadBlob(response.data, filename);
+      downloadBlob(blob, name);
     } catch (err) {
+      setError(await errorMessage(err, "Conversion failed. Please try again."));
       setStatus("error");
-      setError(
-        err.response?.data?.message || "Conversion failed. Please try again."
-      );
     }
-  }, [files, tool]);
-
-  return {
-    files,
-    progress,
-    status,
-    error,
-    resultFilename,
-    addFiles,
-    removeFile,
-    reset,
-    convert,
   };
+
+  return { files, status, progress, error, result, addFiles, removeFile, reset, convert };
 }

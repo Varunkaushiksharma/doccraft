@@ -30,7 +30,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, Object>> handleFileTooLarge(MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                .body(Map.of("message", "File is too large. Maximum allowed size is 50MB."));
+                .body(Map.of("message", "File is too large. Maximum allowed size is 10 MB."));
+    }
+
+    // Bad input from the user (wrong page number, empty text...). The message is safe to show.
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> handleBadInput(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
     }
 
     // Conversion failures

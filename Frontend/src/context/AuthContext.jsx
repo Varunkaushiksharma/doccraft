@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { authAPI } from "../services/api";
+import { authAPI, tokenStore } from "../lib/api";
 
 const AuthContext = createContext(null);
 
@@ -8,11 +8,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("doccraft_token");
+    const token = tokenStore.get();
     if (token) {
       authAPI.me()
         .then((res) => setUser(res.data))
-        .catch(() => localStorage.removeItem("doccraft_token"))
+        .catch(() => tokenStore.clear())
         .finally(() => setLoading(false));
     } else {
       setLoading(false);
@@ -21,21 +21,21 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const res = await authAPI.login(email, password);
-    localStorage.setItem("doccraft_token", res.data.token);
+    tokenStore.set(res.data.token);
     setUser(res.data.user);
     return res.data;
   }, []);
 
   const register = useCallback(async (name, email, password) => {
     const res = await authAPI.register(name, email, password);
-    localStorage.setItem("doccraft_token", res.data.token);
+    tokenStore.set(res.data.token);
     setUser(res.data.user);
     return res.data;
   }, []);
 
   const logout = useCallback(async () => {
     await authAPI.logout().catch(() => {});
-    localStorage.removeItem("doccraft_token");
+    tokenStore.clear();
     setUser(null);
   }, []);
 

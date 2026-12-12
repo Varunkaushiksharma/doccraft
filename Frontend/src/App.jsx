@@ -1,20 +1,32 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "./context/AuthContext";
-import Navbar from "./components/Navbar";
+import Header from "./components/Header";
 import Footer from "./components/Footer";
+import SearchPalette from "./components/SearchPalette";
 import HomePage from "./pages/HomePage";
-import ToolPage from "./pages/ToolPage";
 import ToolsPage from "./pages/ToolsPage";
+import ToolPage from "./pages/ToolPage";
 import HistoryPage from "./pages/HistoryPage";
-import { LoginPage, RegisterPage } from "./pages/AuthPages";
+import AuthPage from "./pages/AuthPage";
+import NotFound from "./pages/NotFound";
 
-function Layout({ children }) {
+// Start every new page at the top (the browser would otherwise keep the old scroll position).
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
+}
+
+// Header + page + footer, shared by every page.
+function Layout() {
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "#0D0D0F" }}>
-      <Navbar />
-      <main style={{ flex: 1 }}>{children}</main>
+    <div className="flex min-h-screen flex-col">
+      <Header />
+      <main className="flex-1"><Outlet /></main>
       <Footer />
+      <SearchPalette />
     </div>
   );
 }
@@ -24,25 +36,17 @@ export default function App() {
     <HelmetProvider>
       <BrowserRouter>
         <AuthProvider>
+          <ScrollToTop />
           <Routes>
-            <Route path="/login"    element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/"              element={<Layout><HomePage /></Layout>} />
-            <Route path="/tools"         element={<Layout><ToolsPage /></Layout>} />
-            <Route path="/tool/:toolId"  element={<Layout><ToolPage /></Layout>} />
-            <Route path="/history"       element={<Layout><HistoryPage /></Layout>} />
-            <Route path="*" element={
-              <Layout>
-                <div style={{ textAlign: "center", padding: "120px 24px" }}>
-                  <div style={{ fontSize: 64, marginBottom: 20 }}>🌌</div>
-                  <h1 style={{ fontSize: 36, fontWeight: 800, color: "#F0EDE6", fontFamily: "'Syne'" }}>Page not found</h1>
-                  <p style={{ color: "#555", fontFamily: "'DM Sans'", marginTop: 12, marginBottom: 32 }}>The page you're looking for doesn't exist.</p>
-                  <a href="/" style={{ background: "#F0EDE6", color: "#0D0D0F", padding: "12px 28px", borderRadius: 10, fontWeight: 700, fontFamily: "'Syne'", textDecoration: "none", fontSize: 14 }}>
-                    Go Home
-                  </a>
-                </div>
-              </Layout>
-            } />
+            <Route element={<Layout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/tools" element={<ToolsPage />} />
+              <Route path="/tool/:toolId" element={<ToolPage />} />
+              <Route path="/history" element={<HistoryPage />} />
+              <Route path="/login" element={<AuthPage mode="login" />} />
+              <Route path="/register" element={<AuthPage mode="register" />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
           </Routes>
         </AuthProvider>
       </BrowserRouter>
